@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPARK AGENT VIP - Secure Payment</title>
+    <style>
+        :root { --primary: #4c1d95; --success: #10b981; --error: #ef4444; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--primary); display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #333; }
+        .container { width: 90%; max-width: 400px; background: white; border-radius: 24px; padding: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); text-align: center; }
+        .locked-box { background: linear-gradient(135deg, #e0e7ff 0%, #fae8ff 100%); border-radius: 20px; padding: 40px 20px; margin: 20px 0; border: 1px dashed #d1d5db; }
+        .pay-btn { background: #000; color: #fff; width: 100%; padding: 18px; border-radius: 14px; font-size: 17px; font-weight: 700; border: none; cursor: pointer; transition: 0.3s; }
+        input { width: 100%; padding: 15px; border: 2px solid #e5e7eb; border-radius: 12px; margin: 15px 0; font-size: 16px; box-sizing: border-box; text-align: center; }
+        
+        #utr-section, #waiting-screen, #success-screen, #error-screen { display: none; }
+        
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .code-box { background: #f3f4f6; border: 2px dashed #4c1d95; padding: 15px; font-size: 20px; font-weight: bold; color: #4c1d95; border-radius: 10px; margin: 20px 0; word-break: break-all; }
+        .utr-display { font-size: 11px; background:#eee; padding:5px; border-radius:5px; margin-top:10px; display:inline-block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="main-view">
+        <h2 style="margin:0">🔥 SPARK AGENT VIP</h2>
+        <div class="locked-box">
+            <div style="font-size: 50px;">🔒</div>
+            <p style="font-weight: 700;">Content is Locked</p>
+            <p style="font-size: 13px; color: #666;">Pay ₹499 to get your unique access code</p>
+        </div>
+        <button onclick="handlePayment()" class="pay-btn">Unlock Now for ₹499</button>
+    </div>
+
+    <!-- Step 2: UTR Input -->
+    <div id="utr-section">
+        <h3>Verify Payment</h3>
+        <p style="font-size: 14px;">पेमेंट पूरा करने के बाद UTR नंबर डालें:</p>
+        <input type="number" id="utr_input" placeholder="Enter 12 Digit UTR">
+        <button onclick="submitUTR()" class="pay-btn" style="background: var(--success);">Submit Transaction</button>
+    </div>
+
+    <!-- Step 3: Waiting Screen -->
+    <div id="waiting-screen">
+        <div class="loader"></div>
+        <h3 style="color: var(--primary);">Verifying Payment...</h3>
+        <p style="font-size: 14px;">हम आपके पेमेंट की जांच कर रहे हैं। <br><b>कृपया प्रतीक्षा करें और यह पेज खुला रखें।</b></p>
+        <div class="utr-display">UTR: <span id="display-utr"></span></div>
+    </div>
+
+    <!-- Step 4: Success Screen -->
+    <div id="success-screen">
+        <div style="font-size: 50px;">✅</div>
+        <h2 style="color: var(--success);">Payment Approved!</h2>
+        <p>आपका यूनिक एक्सेस कोड यहाँ है:</p>
+        <div class="code-box" id="final-code">------</div>
+        <p style="font-size: 12px; color: #666;">इसे कॉपी करें और कंटेंट अनलॉक करें।</p>
+        <button onclick="location.reload()" class="pay-btn" style="background:#444">Finish</button>
+    </div>
+
+    <!-- Step 5: Error Screen -->
+    <div id="error-screen">
+        <div style="font-size: 50px;">❌</div>
+        <h2 style="color: var(--error);">Declined</h2>
+        <p>आपका पेमेंट वेरिफिकेशन फेल हो गया। कृपया सही विवरण के साथ पुनः प्रयास करें।</p>
+        <button onclick="location.reload()" class="pay-btn">Try Again</button>
+    </div>
+</div>
+
+<script>
+    // --- आपकी सेटिंग्स ---
+    const BOT_TOKEN = "8689751016:AAFXj7dNe0Pr0uF4HFm970sWg2m68uP4j08"; 
+    const CHAT_ID = "8546421644"; 
+    const UPI_ID = "rxnspark@oksbi"; // आपकी नई UPI ID यहाँ अपडेट कर दी गई है
+    const AMOUNT = "499";
+    
+    let currentUTR = "";
+    let pollTimer = null;
+
+    function handlePayment() {
+        // UPI Deep Link with new ID
+        window.location.href = `upi://pay?pa=${UPI_ID}&pn=SparkAgent&am=${AMOUNT}&cu=INR`;
+        
+        setTimeout(() => {
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('utr-section').style.display = 'block';
+        }, 2000);
+    }
+
+    async function submitUTR() {
+        currentUTR = document.getElementById('utr_input').value;
+        if(currentUTR.length < 10) { alert("Invalid UTR!"); return; }
+
+        document.getElementById('utr-section').style.display = 'none';
+        document.getElementById('waiting-screen').style.display = 'block';
+        document.getElementById('display-utr').innerText = currentUTR;
+
+        const msg = `🔔 *NEW PAYMENT REQUEST*\n\n💰 Amt: ₹${AMOUNT}\n🔢 UTR: \`${currentUTR}\`\n\n✅ *Approve करने के लिए (UTR के बाद कोड लिखें):*\n\`OK ${currentUTR} YOUR-CODE-HERE\`\n\n❌ *Decline करने के लिए:*\n\`NO ${currentUTR}\``;
+        
+        try {
+            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(msg)}&parse_mode=Markdown`);
+            startPolling();
+        } catch (e) { alert("Connection Error!"); }
+    }
+
+    function startPolling() {
+        pollTimer = setInterval(async () => {
+            try {
+                // Fetch latest updates
+                const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=-1&limit=1&t=${Date.now()}`);
+                const data = await response.json();
+                
+                if (data.ok && data.result.length > 0) {
+                    const fullText = data.result[0].message.text;
+                    const parts = fullText.split(" "); 
+                    const command = parts[0].toUpperCase(); 
+                    const receivedUTR = parts[1]; 
+                    
+                    if (receivedUTR === currentUTR) {
+                        if (command === "OK") {
+                            clearInterval(pollTimer);
+                            // एडमिन द्वारा भेजा गया डायनामिक कोड निकालें
+                            const dynamicCode = parts.slice(2).join(" ") || "ACCESS-GRANTED-101";
+                            showSuccess(dynamicCode);
+                        } else if (command === "NO") {
+                            clearInterval(pollTimer);
+                            showError();
+                        }
+                    }
+                }
+            } catch (err) { console.error("Polling..."); }
+        }, 3000);
+    }
+
+    function showSuccess(code) {
+        document.getElementById('waiting-screen').style.display = 'none';
+        document.getElementById('final-code').innerText = code;
+        document.getElementById('success-screen').style.display = 'block';
+    }
+
+    function showError() {
+        document.getElementById('waiting-screen').style.display = 'none';
+        document.getElementById('error-screen').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
